@@ -14,10 +14,10 @@ run Windows 11. There is no TPM requirement and no list of approved processors.
 
 | Component | Minimum | Recommended |
 | --- | --- | --- |
-| **Processor** | 64-bit x86 CPU (Intel or AMD, `amd64` / `x86_64`) | Any dual-core or better from the last 10 years |
+| **Processor** | 64-bit x86 CPU (Intel or AMD, `amd64` / `x86_64`) or 64-bit ARM CPU (`arm64` / `aarch64`) | Any dual-core or better from the last 10 years |
 | **Memory** | 1 GB RAM | 4 GB RAM or more |
 | **Storage** | 15 GB | 64 GB or more, on an SSD |
-| **Firmware** | BIOS (legacy) or UEFI | UEFI, with or without Secure Boot |
+| **Firmware** | UEFI, or BIOS (legacy) on x86 PCs | UEFI, with or without Secure Boot |
 | **USB stick** | 4 GB | 8 GB or more |
 | **Internet** | Not required to install | Recommended, for updates and apps |
 
@@ -26,9 +26,16 @@ Plasma desktop, a web browser and a few apps want more: with **4 GB of RAM** and
 feels fast. On a computer with around 4 GB of memory, install the
 [low-memory tuning package](/docs/usage/customization#performance) after installing.
 
+## Which image do I need?
+
+| Image | For |
+| --- | --- |
+| **64-bit PC** (`amd64`) | PCs and laptops with an Intel or AMD processor. If you're not sure, it's this one. |
+| **64-bit ARM** (`arm64`) | Computers and virtual machines with a 64-bit ARM processor and UEFI firmware. |
+
 ::note
-LeiOS is made for 64-bit PCs. There is no image for 32-bit PCs, Apple Silicon Macs, or ARM
-devices such as the Raspberry Pi.
+There is no image for 32-bit PCs. Apple Silicon Macs and the Raspberry Pi don't start from standard
+UEFI images on their own, so they aren't supported.
 ::
 
 ## What the installer checks

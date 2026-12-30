@@ -69,7 +69,9 @@ need a firmware setting changed. See
 
 ### Does LeiOS run on a Mac, a Raspberry Pi or a 32-bit PC?
 
-No. LeiOS images are made for 64-bit x86 PCs.
+No. LeiOS has images for 64-bit x86 PCs and for 64-bit ARM computers with UEFI firmware. Apple Silicon
+Macs and the Raspberry Pi start differently and aren't supported. See
+[Which image do I need?](/docs/getting-started/system-requirements#which-image-do-i-need)
 
 ## Using LeiOS
 

@@ -157,10 +157,10 @@ const specs = [
 		label: "Repositories",
 		value: "Debian, the LeiOS repository, Mozilla (Firefox), Flathub, the Snap Store",
 	},
-	{ label: "Boot", value: "UEFI with Secure Boot, or BIOS" },
+	{ label: "Boot", value: "UEFI with Secure Boot, or BIOS on x86 PCs" },
 	{ label: "Storage", value: "ext4 by default, Btrfs available, LUKS encryption" },
 	{ label: "Memory", value: "zram compressed swap" },
-	{ label: "Images", value: "64-bit x86 (amd64)" },
+	{ label: "Images", value: "64-bit x86 (amd64) and 64-bit ARM (arm64)" },
 	{ label: "License", value: "Free and open source; LeiOS's own code is AGPL-3.0" },
 ];
 </script>

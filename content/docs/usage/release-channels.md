@@ -66,7 +66,8 @@ and on [Discord](https://discord.gg/8YC5BXjCc5){target="_blank"}.
 
 ## Switching channels
 
-The channel is the `Suites` line in `/etc/apt/sources.list.d/leios.sources`.
+The easiest way is the **Release Channel** page in *System Settings*. To do the same in a terminal,
+change the `Suites` line in `/etc/apt/sources.list.d/leios.sources`:
 
 ### Switch to testing
 
@@ -86,8 +87,12 @@ that's acceptable, and please [report what you find](/docs/community/reporting-b
 ```bash
 sudo sed -i 's/^Suites: testing$/Suites: stable/' /etc/apt/sources.list.d/leios.sources
 sudo apt update
+sudo apt install --allow-downgrades leios.system.branding-meta-files/stable
 sudo apt full-upgrade
 ```
 
 Switching from testing to stable doesn't downgrade packages that are already installed. You keep
-the newer testing versions until stable catches up, and then follow stable again.
+the newer testing versions until stable catches up, and then follow stable again. The only exception
+is `leios.system.branding-meta-files`, which holds the LeiOS version number: its testing versions are
+always higher than the stable ones, so the `--allow-downgrades` command (or the Release Channel page)
+replaces it.

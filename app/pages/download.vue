@@ -1,31 +1,41 @@
 <script setup lang="ts">
 import SectionHeader from "~/components/site/SectionHeader.vue";
 import { siteLinks } from "~/data/links";
-import { formatImageSize } from "~/utils/live-images";
+import { formatImageSize, type ImageArchitecture } from "~/utils/live-images";
 
-const image = await useLatestImage();
+const images = await useLatestImages();
+
+const architectureNames: Record<ImageArchitecture, string> = {
+	amd64: "64-bit PC (amd64)",
+	arm64: "64-bit ARM (arm64)",
+};
+const architectures = (["amd64", "arm64"] as const).filter((name) => images.value[name]);
+const architecture = ref<ImageArchitecture>("amd64");
+const image = computed(() => images.value[architecture.value] ?? images.value.amd64);
 
 usePageSeo({
 	title: "Download LeiOS",
-	description: `Download the free LeiOS installer image (${formatImageSize(image.value.sizeBytes)}, 64-bit PC). Try LeiOS live from a USB stick and install it in a few clicks.`,
+	description: `Download the free LeiOS installer image (${formatImageSize(images.value.amd64.sizeBytes)}) for 64-bit PCs${images.value.arm64 ? " and ARM computers" : ""}. Try LeiOS live from a USB stick and install it in a few clicks.`,
 	ogImage: "https://www.leios.dev/static/og/leios-desktop.jpg",
 });
 
 const toast = useToast();
 
-const imageFacts = [
-	{ icon: "i-lucide-cpu", label: "64-bit PC (amd64)" },
+const imageFacts = computed(() => [
+	{ icon: "i-lucide-cpu", label: architectureNames[image.value.architecture] },
 	{ icon: "i-lucide-layers", label: "Debian 13 base" },
 	{ icon: "i-lucide-monitor", label: "KDE Plasma 6" },
 	{ icon: "i-lucide-hard-drive", label: formatImageSize(image.value.sizeBytes) },
-];
+]);
 
-const builtOn = new Date(`${image.value.date}T00:00:00Z`).toLocaleDateString("en-US", {
-	year: "numeric",
-	month: "long",
-	day: "numeric",
-	timeZone: "UTC",
-});
+const builtOn = computed(() =>
+	new Date(`${image.value.date}T00:00:00Z`).toLocaleDateString("en-US", {
+		year: "numeric",
+		month: "long",
+		day: "numeric",
+		timeZone: "UTC",
+	}),
+);
 
 async function copyChecksum() {
 	try {
@@ -41,10 +51,10 @@ async function copyChecksum() {
 }
 
 const requirements = [
-	{ label: "Processor", value: "64-bit x86 (Intel or AMD)" },
+	{ label: "Processor", value: "64-bit x86 (Intel or AMD) or 64-bit ARM" },
 	{ label: "Memory", value: "4 GB recommended, 1 GB minimum" },
 	{ label: "Storage", value: "15 GB minimum, an SSD recommended" },
-	{ label: "Firmware", value: "UEFI (with or without Secure Boot) or BIOS" },
+	{ label: "Firmware", value: "UEFI (with or without Secure Boot), or BIOS on x86 PCs" },
 ];
 
 const checklist = [
@@ -101,6 +111,26 @@ const steps = [
 
                 <UCard class="mx-auto max-w-3xl border-slate-800 bg-slate-900/80">
                     <div class="space-y-6 p-2 sm:p-6">
+                        <div v-if="architectures.length > 1" class="text-center">
+                            <div role="group" aria-label="Processor architecture" class="flex flex-col justify-center gap-2 sm:flex-row">
+                                <UButton
+                                    v-for="name in architectures"
+                                    :key="name"
+                                    :color="architecture === name ? 'primary' : 'neutral'"
+                                    :variant="architecture === name ? 'soft' : 'ghost'"
+                                    :aria-pressed="architecture === name"
+                                    class="justify-center"
+                                    @click="architecture = name"
+                                >
+                                    {{ architectureNames[name] }}
+                                </UButton>
+                            </div>
+                            <p class="mt-2 text-sm text-slate-500">
+                                Most computers need the 64-bit PC image.
+                                <NuxtLink to="/docs/getting-started/system-requirements#which-image-do-i-need" class="text-sky-400 hover:underline">Which image do I need?</NuxtLink>
+                            </p>
+                        </div>
+
                         <div class="flex flex-col items-center gap-4 text-center">
                             <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-sky-500/10">
                                 <UIcon name="i-lucide-disc-3" class="text-4xl text-sky-400" />

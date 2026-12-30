@@ -20,7 +20,8 @@ This page shows you how to make one. You need:
 ## Download the image
 
 Get the LeiOS image from the [download page](/download). It is a single file of about 3 GB, named
-like `leios-live-<version>-amd64.hybrid.iso`.
+like `leios-live-<version>-amd64.hybrid.iso`. Most computers need the 64-bit PC (`amd64`) image; see
+[Which image do I need?](/docs/getting-started/system-requirements#which-image-do-i-need)
 
 You only need the newest image. Older images are kept in the
 [image archive](https://git.leicraftmc.de/LeiOS/live/images/-/packages){target="_blank"}, but there

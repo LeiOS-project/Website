@@ -51,7 +51,7 @@ cd images
 | Option | Values | Meaning |
 | --- | --- | --- |
 | `--version` | Any text, for example `1.0.0-20261101` | Goes into the file name and the volume label of the image. |
-| `--architecture` | `amd64` or `arm64` | The architecture of the image. The official downloads are `amd64`. |
+| `--architecture` | `amd64` or `arm64` | The architecture of the image. There are official downloads for both. |
 | `--suite` | `stable` (default) or `testing` | The LeiOS repository suite the image installs LeiOS packages from. Installed systems keep using it. |
 
 The build copies the configuration from `debian-live/` to `tmp/build/` and runs `lb build` there.

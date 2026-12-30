@@ -1,20 +1,22 @@
 /**
- * The installer image on /download: the newest one in the live-images package registry
+ * The installer images on /download: the newest one per architecture in the live-images package registry
  * (https://git.leicraftmc.de/LeiOS/live/images/-/packages), where `leios-live-build publish` uploads
  * each image as the generic package `release-<version>`. The page reads it while the site is
- * generated (see `useLatestImage`), and the live-images pipeline rebuilds the site after publishing.
+ * generated (see `useLatestImages`), and the live-images pipeline rebuilds the site after publishing.
  */
 
 const GITLAB_API = "https://git.leicraftmc.de/api/v4";
 /** LeiOS/live/images, the project `leios-live-build publish` uploads to. */
 const LIVE_IMAGES_PROJECT_ID = 5;
 
+export type ImageArchitecture = "amd64" | "arm64";
+
 export interface LiveImage {
 	/** Image version, such as `0.10.0`. */
 	version: string;
 	/** Build date (ISO 8601). */
 	date: string;
-	architecture: "amd64";
+	architecture: ImageArchitecture;
 	fileName: string;
 	url: string;
 	sizeBytes: number;
@@ -39,7 +41,17 @@ export interface RegistryPackageFile {
 	created_at: string;
 }
 
-const amd64ImageFile = /^leios-live-.+-amd64\.hybrid\.iso$/;
+/** The newest image per architecture. */
+export interface LatestImages {
+	amd64: LiveImage;
+	/** Built after the amd64 image, so it can be from an older release for some hours. */
+	arm64?: LiveImage;
+}
+
+const imageFile: Record<ImageArchitecture, RegExp> = {
+	amd64: /^leios-live-.+-amd64\.hybrid\.iso$/,
+	arm64: /^leios-live-.+-arm64\.hybrid\.iso$/,
+};
 
 /** Published image packages, newest first. */
 export function releasePackages(packages: RegistryPackage[]): RegistryPackage[] {
@@ -51,13 +63,14 @@ export function releasePackages(packages: RegistryPackage[]): RegistryPackage[] 
 		.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-/** The amd64 image of a package, or `undefined` while it has none (an upload still running or failed). */
+/** A package's image for an architecture, or `undefined` while it has none (an upload still running or failed). */
 export function toLiveImage(
 	pkg: RegistryPackage,
 	files: RegistryPackageFile[],
+	architecture: ImageArchitecture,
 ): LiveImage | undefined {
 	const iso = files
-		.filter((file) => amd64ImageFile.test(file.file_name) && file.file_sha256)
+		.filter((file) => imageFile[architecture].test(file.file_name) && file.file_sha256)
 		.sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 	if (!iso?.file_sha256) return undefined;
 
@@ -66,7 +79,7 @@ export function toLiveImage(
 	return {
 		version: dated?.[1] ?? pkg.version,
 		date: dated ? `${dated[2]}-${dated[3]}-${dated[4]}` : iso.created_at.slice(0, 10),
-		architecture: "amd64",
+		architecture,
 		fileName: iso.file_name,
 		url: `${GITLAB_API}/projects/${LIVE_IMAGES_PROJECT_ID}/packages/generic/${encodeURIComponent(pkg.name)}/${encodeURIComponent(pkg.version)}/${encodeURIComponent(iso.file_name)}`,
 		sizeBytes: iso.size,
@@ -80,19 +93,23 @@ async function getJson<T>(path: string): Promise<T> {
 	return (await response.json()) as T;
 }
 
-/** The newest published amd64 image. Throws if the registry can't be read or has no image. */
-export async function fetchLatestImage(): Promise<LiveImage> {
+/** The newest published images. Throws if the registry can't be read or has no amd64 image. */
+export async function fetchLatestImages(): Promise<LatestImages> {
 	const project = `/projects/${LIVE_IMAGES_PROJECT_ID}`;
 	const packages = await getJson<RegistryPackage[]>(
 		`${project}/packages?package_type=generic&order_by=created_at&sort=desc&per_page=20`,
 	);
+	let amd64: LiveImage | undefined;
+	let arm64: LiveImage | undefined;
 	for (const pkg of releasePackages(packages)) {
 		const files = await getJson<RegistryPackageFile[]>(
 			`${project}/packages/${pkg.id}/package_files?per_page=100`,
 		);
-		const image = toLiveImage(pkg, files);
-		if (image) return image;
+		amd64 ??= toLiveImage(pkg, files, "amd64");
+		arm64 ??= toLiveImage(pkg, files, "arm64");
+		if (amd64 && arm64) break;
 	}
+	if (amd64) return { amd64, arm64 };
 	throw new Error("The live-images package registry has no published amd64 image.");
 }
 

@@ -107,7 +107,7 @@ gpg --show-keys /usr/share/keyrings/leios-public-key.gpg
 ## Architectures
 
 The LeiOS repository serves packages for `amd64` and `arm64`, plus architecture-independent
-(`all`) packages. LeiOS installation images are made for `amd64` (64-bit x86 PCs).
+(`all`) packages. There are LeiOS installation images for both architectures.
 
 ## Good practice
 

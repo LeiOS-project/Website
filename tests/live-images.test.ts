@@ -1,7 +1,7 @@
 /// <reference types="bun-types/test.d.ts" />
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
-	fetchLatestImage,
+	fetchLatestImages,
 	formatImageSize,
 	type RegistryPackage,
 	type RegistryPackageFile,
@@ -52,6 +52,12 @@ const files0100: RegistryPackageFile[] = [
 	),
 ];
 
+const fileArm0100 = file(
+	"leios-live-0.10.0-20261025-arm64.hybrid.iso",
+	"2026-10-25T22:20:00.000Z",
+	"c".repeat(64),
+);
+
 describe("releasePackages", () => {
 	test("keeps published release packages, newest first", () => {
 		const packages = [
@@ -67,7 +73,7 @@ describe("releasePackages", () => {
 
 describe("toLiveImage", () => {
 	test("describes the amd64 image of a dated release", () => {
-		expect(toLiveImage(release0100, files0100)).toEqual({
+		expect(toLiveImage(release0100, files0100, "amd64")).toEqual({
 			version: "0.10.0",
 			date: "2026-10-25",
 			architecture: "amd64",
@@ -79,55 +85,73 @@ describe("toLiveImage", () => {
 	});
 
 	test("takes the date from the file for releases without a date in the version", () => {
-		const image = toLiveImage(pkg(12, "0.6.3", "2025-11-20T12:13:52.414Z"), [
-			file("leios-live-0.6.3-amd64.hybrid.iso", "2025-11-20T12:14:30.000Z"),
-		]);
+		const image = toLiveImage(
+			pkg(12, "0.6.3", "2025-11-20T12:13:52.414Z"),
+			[file("leios-live-0.6.3-amd64.hybrid.iso", "2025-11-20T12:14:30.000Z")],
+			"amd64",
+		);
 		expect(image?.version).toBe("0.6.3");
 		expect(image?.date).toBe("2025-11-20");
 	});
 
 	test("uses the newest upload when an image was uploaded twice", () => {
-		const image = toLiveImage(release0100, [
-			file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T19:22:17.312Z", "1".repeat(64)),
-			file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T20:00:00.000Z", "2".repeat(64)),
-		]);
+		const image = toLiveImage(
+			release0100,
+			[
+				file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T19:22:17.312Z", "1".repeat(64)),
+				file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T20:00:00.000Z", "2".repeat(64)),
+			],
+			"amd64",
+		);
 		expect(image?.sha256).toBe("2".repeat(64));
+	});
+
+	test("describes the arm64 image next to an amd64 one", () => {
+		const image = toLiveImage(release0100, [...files0100, fileArm0100], "arm64");
+		expect(image?.architecture).toBe("arm64");
+		expect(image?.fileName).toBe("leios-live-0.10.0-20261025-arm64.hybrid.iso");
+		expect(image?.sha256).toBe("c".repeat(64));
 	});
 
 	test("skips packages without an amd64 image or checksum", () => {
 		expect(
-			toLiveImage(release0100, [
-				file("leios-live-0.10.0-20261025-amd64.files", "2026-10-25T19:21:45Z"),
-			]),
+			toLiveImage(
+				release0100,
+				[file("leios-live-0.10.0-20261025-amd64.files", "2026-10-25T19:21:45Z")],
+				"amd64",
+			),
 		).toBe(undefined);
 		expect(
-			toLiveImage(release0100, [
-				file("leios-live-0.10.0-20261025-arm64.hybrid.iso", "2026-10-25T19:30:00Z"),
-			]),
+			toLiveImage(
+				release0100,
+				[file("leios-live-0.10.0-20261025-arm64.hybrid.iso", "2026-10-25T19:30:00Z")],
+				"amd64",
+			),
 		).toBe(undefined);
 		expect(
-			toLiveImage(release0100, [
-				file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T19:22:17Z", null),
-			]),
+			toLiveImage(
+				release0100,
+				[file("leios-live-0.10.0-20261025-amd64.hybrid.iso", "2026-10-25T19:22:17Z", null)],
+				"amd64",
+			),
 		).toBe(undefined);
 	});
 });
 
-describe("fetchLatestImage", () => {
+describe("fetchLatestImages", () => {
 	let fetchSpy: ReturnType<typeof spyOn> | undefined;
 	afterEach(() => fetchSpy?.mockRestore());
 
-	test("skips a newer release whose image isn't uploaded yet", async () => {
+	const mockRegistry = (files: Record<number, RegistryPackageFile[]>) => {
 		const responses: Record<string, unknown> = {
 			"/projects/5/packages?package_type=generic&order_by=created_at&sort=desc&per_page=20": [
 				pkg(22, "0.11.0-20261102", "2026-11-02T10:00:00.000Z"),
 				release0100,
 			],
-			"/projects/5/packages/22/package_files?per_page=100": [
-				file("leios-live-0.11.0-20261102-amd64.files", "2026-11-02T10:00:01.000Z"),
-			],
-			"/projects/5/packages/21/package_files?per_page=100": files0100,
 		};
+		for (const [id, list] of Object.entries(files)) {
+			responses[`/projects/5/packages/${id}/package_files?per_page=100`] = list;
+		}
 		fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
 			input: string | URL | Request,
 		) => {
@@ -136,8 +160,33 @@ describe("fetchLatestImage", () => {
 				? Response.json(responses[path])
 				: new Response("not found", { status: 404 });
 		}) as typeof fetch);
+	};
 
-		expect((await fetchLatestImage()).version).toBe("0.10.0");
+	test("skips a newer release whose images aren't uploaded yet", async () => {
+		mockRegistry({
+			22: [file("leios-live-0.11.0-20261102-amd64.files", "2026-11-02T10:00:01.000Z")],
+			21: [...files0100, fileArm0100],
+		});
+		const images = await fetchLatestImages();
+		expect(images.amd64.version).toBe("0.10.0");
+		expect(images.arm64?.version).toBe("0.10.0");
+	});
+
+	test("keeps the previous arm64 image until the new one is uploaded", async () => {
+		mockRegistry({
+			22: [file("leios-live-0.11.0-20261102-amd64.hybrid.iso", "2026-11-02T10:01:00.000Z")],
+			21: [...files0100, fileArm0100],
+		});
+		const images = await fetchLatestImages();
+		expect(images.amd64.version).toBe("0.11.0");
+		expect(images.arm64?.version).toBe("0.10.0");
+	});
+
+	test("works without any arm64 image", async () => {
+		mockRegistry({ 22: [], 21: files0100 });
+		const images = await fetchLatestImages();
+		expect(images.amd64.version).toBe("0.10.0");
+		expect(images.arm64).toBe(undefined);
 	});
 
 	test("fails when the registry can't be read", async () => {
@@ -148,7 +197,7 @@ describe("fetchLatestImage", () => {
 					statusText: "Service Unavailable",
 				})) as unknown as typeof fetch,
 		);
-		await expect(fetchLatestImage()).rejects.toThrow("503");
+		await expect(fetchLatestImages()).rejects.toThrow("503");
 	});
 });
 

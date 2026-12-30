@@ -34,8 +34,8 @@ computers with little memory, and its own package repository with continuous Lei
 | **Installer** | Calamares, with optional full-disk encryption |
 | **Software** | APT with the Debian archive and the LeiOS repository; Flatpak with Flathub; Snap with the Snap Store; Discover as the app store |
 | **Releases** | Debian's security and bug fixes, plus continuous LeiOS releases in a `stable` and a `testing` channel |
-| **Boot** | UEFI with Secure Boot, or BIOS |
-| **Images** | 64-bit x86 (`amd64`) |
+| **Boot** | UEFI with Secure Boot, or BIOS on x86 PCs |
+| **Images** | 64-bit x86 (`amd64`) and 64-bit ARM (`arm64`) |
 
 ## Goals
 
